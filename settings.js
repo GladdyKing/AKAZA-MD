@@ -13,8 +13,9 @@ export const settings = {
   sessionId:      "",
 
   // ─── IMAGES ────────────────────────────────────────────────────────────────
-  menuImage:      "https://raw.githubusercontent.com/GladdyKing/AKAZA-MD1/main/public/akaza.jpg",
-  aliveImage:     "https://raw.githubusercontent.com/GladdyKing/AKAZA-MD1/main/public/akaza.jpg",
+  // Picture only. It does not point to the zip and does not expose any file.
+  menuImage:      "https://envs.sh/PzuNGPkw.jpg",
+  aliveImage:     "https://envs.sh/PzuNGPkw.jpg",
 };
 
 export default settings;
