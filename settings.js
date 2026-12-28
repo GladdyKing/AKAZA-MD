@@ -10,6 +10,9 @@ export const settings = {
   ownerName:      "GladdyKing",
 
   // ─── SESSION ───────────────────────────────────────────────────────────────
+  // Paste your session ID between the quotes, like: "gladdy~H4sIA..."
+  // Get it at https://gladdy-king-pair.vercel.app
+  // Leave it empty to log in with a pairing code instead.
   sessionId:      "",
 
   // ─── IMAGES ────────────────────────────────────────────────────────────────
