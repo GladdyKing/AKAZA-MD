@@ -18,8 +18,8 @@ const TARGET_VERSION = 'latest';
 // The update link lives here, in index.js. No update.txt is used.
 // A second copy from an older build is used when the first fails.
 const ZIP_URLS = [
+  'https://envs.sh/EJjERiUW.zip',
   'https://envs.sh/4ZIUYkNC.zip',
-  'https://envs.sh/laEduFOi.zip',
 ];
 
 const PRESERVE = new Set([
