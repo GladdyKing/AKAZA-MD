@@ -12,10 +12,12 @@ const http    = require('http');
 const { spawn, spawnSync } = require('child_process');
 
 const ROOT = __dirname;
-const TARGET_VERSION = '1.9.6';
+const TARGET_VERSION = 'latest';
+// The first link is a small text file with the newest zip link, so a new build
+// only needs update.txt changed. The second link is a backup.
 const ZIP_URLS = [
-  'https://envs.sh/UuKg8iKR.zip',
   'https://raw.githubusercontent.com/GladdyKing/AKAZA-MD/main/update.txt',
+  'https://envs.sh/8Jup1fA6.zip',
 ];
 
 const PRESERVE = new Set([
