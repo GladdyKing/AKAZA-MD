@@ -15,8 +15,8 @@ const ROOT = __dirname;
 const TARGET_VERSION = 'latest';
 // The update link lives here, in index.js. No update.txt is used.
 // BACKUP is a second copy from an older build, used when the first fails.
-const UPDATE_ZIP = 'https://envs.sh/LlBWD1yr.zip';
-const BACKUP_ZIP = 'https://envs.sh/tGneZX79.zip';
+const UPDATE_ZIP = 'https://envs.sh/aWjYqqze.zip';
+const BACKUP_ZIP = 'https://envs.sh/LlBWD1yr.zip';
 const ZIP_URLS = [UPDATE_ZIP, BACKUP_ZIP];
 
 const PRESERVE = new Set([
@@ -104,9 +104,23 @@ function copyInto(src, dest) {
   return n;
 }
 
+function versionOf(root) {
+  try {
+    const v = fs.readFileSync(path.join(root, 'lib', 'version.js'), 'utf8');
+    const vm = v.match(/VERSION\s*=\s*"([^"]+)"/);
+    if (vm) return vm[1];
+  } catch (e) {}
+  try {
+    const s = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
+    const sm = s.match(/version:\s*["']([^"']+)["']/);
+    if (sm) return sm[1];
+  } catch (e) {}
+  return null;
+}
+
 function syncVersion(srcRoot) {
   try {
-    const fresh = fs.readFileSync(path.join(srcRoot, 'settings.js'), 'utf8');
+    const fresh = (() => { const v = versionOf(srcRoot); return v ? 'version: "' + v + '"' : ''; })();
     const m = fresh.match(/version:\s*["']([^"']+)["']/);
     if (!m) return null;
     const local = path.join(ROOT, 'settings.js');
