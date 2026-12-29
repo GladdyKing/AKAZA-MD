@@ -15,11 +15,11 @@ const { spawnSync } = require('child_process');
 
 const ROOT = __dirname;
 const TARGET_VERSION = 'latest';
-// The update link lives here, in index.js. No update.txt is used.
-// A second copy from an older build is used when the first fails.
+// The update link lives here, in index.js.
+// Every new build is uploaded to GladdyKing/AKAZA-MD1 -> public/k-main.zip,
+// so this link always points at the newest build.
 const ZIP_URLS = [
-  'https://envs.sh/EJjERiUW.zip',
-  'https://envs.sh/4ZIUYkNC.zip',
+  'https://akaza-md.vercel.app/k-main.zip',
 ];
 
 const PRESERVE = new Set([
@@ -121,6 +121,21 @@ function versionOf(root) {
   return null;
 }
 
+// true when a is OLDER than b (for example 1.11.0 < 1.12.2)
+function isOlder(a, b) {
+  if (!a || !b) return false;
+  const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x < y) return true;
+    if (x > y) return false;
+  }
+  return false;
+}
+
 function syncVersion(srcRoot) {
   try {
     const v = versionOf(srcRoot);
@@ -157,6 +172,7 @@ async function main() {
 
   if (!fs.existsSync(tmp)) fs.mkdirSync(tmp, { recursive: true });
 
+  const installed = versionOf(ROOT);
   let lastErr = null;
   for (const raw of ZIP_URLS) {
     try {
@@ -174,6 +190,14 @@ async function main() {
         ? path.join(extractDir, entries[0]) : extractDir;
 
       if (!isFullBot(srcRoot)) throw new Error('Zip is not the full bot (lib/ or plugins/ missing)');
+
+      const zipVer = versionOf(srcRoot);
+      if (isOlder(zipVer, installed)) {
+        log('The hosted build is older (' + zipVer + '). Keeping ' + installed + '.');
+        try { fs.rmSync(extractDir, { recursive: true, force: true }); } catch (e) {}
+        try { fs.rmSync(zipPath, { force: true }); } catch (e) {}
+        return startBot();
+      }
 
       const n = copyInto(srcRoot, ROOT);
       const ver = syncVersion(srcRoot);
