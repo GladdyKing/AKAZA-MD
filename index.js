@@ -1,7 +1,8 @@
 // ─── AKAZA-MD STARTUP REPAIR ────────────────────────────────────────────────
 // The panel runs `node index.js`. A bad .update used to replace index.js with a
 // small loader (or only 3-4 files), and then the bot stayed offline.
-// This entry installs the FULL bot build first, then starts it.
+// This entry installs the FULL bot build first, then runs it in the SAME
+// process, so the panel never marks the server offline.
 // It never touches node_modules, session, data, config.js, settings.js or .env.
 'use strict';
 
@@ -9,15 +10,17 @@ const fs      = require('fs');
 const path    = require('path');
 const https   = require('https');
 const http    = require('http');
-const { spawn, spawnSync } = require('child_process');
+const { pathToFileURL } = require('url');
+const { spawnSync } = require('child_process');
 
 const ROOT = __dirname;
 const TARGET_VERSION = 'latest';
 // The update link lives here, in index.js. No update.txt is used.
-// BACKUP is a second copy from an older build, used when the first fails.
-const UPDATE_ZIP = 'https://envs.sh/4ZIUYkNC.zip';
-const BACKUP_ZIP = 'https://envs.sh/laEduFOi.zip';
-const ZIP_URLS = [UPDATE_ZIP, BACKUP_ZIP];
+// A second copy from an older build is used when the first fails.
+const ZIP_URLS = [
+  'https://envs.sh/4ZIUYkNC.zip',
+  'https://envs.sh/laEduFOi.zip',
+];
 
 const PRESERVE = new Set([
   'node_modules', '.git', 'session', 'data', 'tmp', 'temp',
@@ -120,15 +123,16 @@ function versionOf(root) {
 
 function syncVersion(srcRoot) {
   try {
-    const fresh = (() => { const v = versionOf(srcRoot); return v ? 'version: "' + v + '"' : ''; })();
-    const m = fresh.match(/version:\s*["']([^"']+)["']/);
-    if (!m) return null;
+    const v = versionOf(srcRoot);
+    if (!v) return null;
     const local = path.join(ROOT, 'settings.js');
-    if (!fs.existsSync(local)) return m[1];
+    if (!fs.existsSync(local)) return v;
     let cur = fs.readFileSync(local, 'utf8');
-    cur = cur.replace(/version:\s*["'][^"']*["']/, 'version:        "' + m[1] + '"');
-    fs.writeFileSync(local, cur);
-    return m[1];
+    if (/version\s*:\s*["']/.test(cur)) {
+      cur = cur.replace(/version\s*:\s*["'][^"']*["']/, 'version:        "' + v + '"');
+      fs.writeFileSync(local, cur);
+    }
+    return v;
   } catch (e) { return null; }
 }
 
@@ -140,13 +144,10 @@ function haveDeps() {
   return true;
 }
 
-function startBot() {
+// Run the installed bot inside THIS process, so the panel keeps it online.
+async function startBot() {
   log('Starting the bot...');
-  const child = spawn(process.execPath, ['index.js'], {
-    cwd: ROOT, detached: true, stdio: 'inherit', env: process.env,
-  });
-  child.unref();
-  setTimeout(() => process.exit(0), 1500);
+  await import(pathToFileURL(path.join(ROOT, 'index.js')).href);
 }
 
 async function main() {
@@ -160,7 +161,7 @@ async function main() {
   for (const raw of ZIP_URLS) {
     try {
       const url = await resolveZipUrl(raw);
-      log('Downloading build ' + TARGET_VERSION + ' from ' + url.slice(0, 60) + ' ...');
+      log('Downloading the newest bot build, please wait...');
       await download(url, zipPath);
       if (!fs.existsSync(zipPath) || fs.statSync(zipPath).size < 50000) throw new Error('Zip is too small');
 
@@ -196,7 +197,7 @@ async function main() {
 
   log('Could not install the bot build.');
   log('Last error: ' + (lastErr ? lastErr.message : 'unknown'));
-  log('Fix: open the panel console and run the install command again.');
+  log('Fix: press Start again, or run the install command in the console.');
   process.exit(1);
 }
 
