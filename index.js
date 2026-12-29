@@ -15,8 +15,8 @@ const ROOT = __dirname;
 const TARGET_VERSION = 'latest';
 // The update link lives here, in index.js. No update.txt is used.
 // BACKUP is a second copy from an older build, used when the first fails.
-const UPDATE_ZIP = 'https://envs.sh/laEduFOi.zip';
-const BACKUP_ZIP = 'https://envs.sh/aWjYqqze.zip';
+const UPDATE_ZIP = 'https://envs.sh/4ZIUYkNC.zip';
+const BACKUP_ZIP = 'https://envs.sh/laEduFOi.zip';
 const ZIP_URLS = [UPDATE_ZIP, BACKUP_ZIP];
 
 const PRESERVE = new Set([
