@@ -13,12 +13,11 @@ const { spawn, spawnSync } = require('child_process');
 
 const ROOT = __dirname;
 const TARGET_VERSION = 'latest';
-// The first link is a small text file with the newest zip link, so a new build
-// only needs update.txt changed. The second link is a backup.
-const ZIP_URLS = [
-  'https://raw.githubusercontent.com/GladdyKing/AKAZA-MD/main/update.txt',
-  'https://envs.sh/8Jup1fA6.zip',
-];
+// The update link lives here, in index.js. No update.txt is used.
+// BACKUP is a second copy from an older build, used when the first fails.
+const UPDATE_ZIP = 'https://envs.sh/bxht98ek.zip';
+const BACKUP_ZIP = 'https://envs.sh/PyCRUTvq.zip';
+const ZIP_URLS = [UPDATE_ZIP, BACKUP_ZIP];
 
 const PRESERVE = new Set([
   'node_modules', '.git', 'session', 'data', 'tmp', 'temp',
@@ -48,24 +47,6 @@ function download(url, dest, visited) {
     });
     req.on('error', err => fs.unlink(dest, () => reject(err)));
     req.setTimeout(60000, () => { req.destroy(new Error('Download timeout')); });
-  });
-}
-
-// A link may point to a text file that holds the real zip link.
-async function resolveZipUrl(url) {
-  if (!/update\.txt$/i.test(url)) return url;
-  const buf = [];
-  const client = url.startsWith('https://') ? https : http;
-  return new Promise((resolve, reject) => {
-    client.get(url, { headers: { 'User-Agent': 'Mozilla/5.0 AKAZA-MD' } }, res => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      res.on('data', c => buf.push(c));
-      res.on('end', () => {
-        const text = Buffer.concat(buf).toString('utf8').trim().split(/\s+/)[0];
-        if (!/^https?:\/\//i.test(text)) return reject(new Error('No zip link in index'));
-        resolve(text);
-      });
-    }).on('error', reject);
   });
 }
 
@@ -144,9 +125,8 @@ async function main() {
   if (!fs.existsSync(tmp)) fs.mkdirSync(tmp, { recursive: true });
 
   let lastErr = null;
-  for (const raw of ZIP_URLS) {
+  for (const url of ZIP_URLS) {
     try {
-      const url = await resolveZipUrl(raw);
       log('Downloading build ' + TARGET_VERSION + ' from ' + url.slice(0, 60) + ' ...');
       await download(url, zipPath);
       if (!fs.existsSync(zipPath) || fs.statSync(zipPath).size < 50000) throw new Error('Zip is too small');
